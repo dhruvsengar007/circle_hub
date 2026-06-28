@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CircleHub — Your Circle Awaits</title>
+  <meta name="description" content="Join a circle instantly by QR code. Chat, share images, voice notes, location, play Truth or Dare — no sign-up needed." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🫧</text></svg>" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+</head>
+<body class="landing-page">
+
+  <!-- Animated background -->
+  <div class="bg-canvas" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="floating-particles">
+      <div class="particle"></div>
+      <div class="particle"></div>
+      <div class="particle"></div>
+      <div class="particle"></div>
+      <div class="particle"></div>
+      <div class="particle"></div>
+    </div>
+  </div>
+
+  <!-- Navigation -->
+  <nav class="landing-nav">
+    <div class="nav-logo">
+      <div class="nav-logo-icon" aria-hidden="true">🫧</div>
+      <span>CircleHub</span>
+    </div>
+    <div class="nav-actions">
+      <button class="theme-toggle" id="theme-toggle" aria-label="Toggle dark/light mode" title="Toggle theme"></button>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <main class="landing-hero">
+    <div class="hero-badge">
+      <span class="hero-badge-dot" aria-hidden="true"></span>
+      No sign-up · Works instantly in any browser
+    </div>
+
+    <h1 class="hero-title">
+      Your Circle,<br />
+      <span class="grad-text">Starts Here.</span>
+    </h1>
+
+    <p class="hero-subtitle">
+      Create a circle, share the QR code, and connect with anyone in seconds.
+      Send images, voice notes, your location — even play Truth&nbsp;or&nbsp;Dare!
+    </p>
+
+    <!-- Action Cards -->
+    <div class="room-actions" role="group" aria-label="Room options">
+      <div class="action-card" id="create-room-card" role="button" tabindex="0" aria-label="Create a new room">
+        <span class="action-icon" aria-hidden="true">✨</span>
+        <div class="action-title">Create Room</div>
+        <div class="action-desc">Generate a QR code &amp; invite friends</div>
+      </div>
+      <div class="action-card" id="scan-info-card" role="button" tabindex="0" aria-label="Join an existing room">
+        <span class="action-icon" aria-hidden="true">📱</span>
+        <div class="action-title">Scan &amp; Join</div>
+        <div class="action-desc">Or enter a room code below</div>
+      </div>
+    </div>
+
+    <!-- Join form -->
+    <div class="join-form" role="form" aria-label="Join room by code">
+      <input
+        type="text"
+        id="join-code-input"
+        class="input-field"
+        placeholder="ENTER ROOM CODE"
+        maxlength="8"
+        autocomplete="off"
+        spellcheck="false"
+        aria-label="Room code"
+      />
+      <button class="btn btn-secondary" id="join-btn" aria-label="Join room">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5l7 7-7 7M5 12h15"/></svg>
+        Join Room
+      </button>
+    </div>
+
+    <!-- Feature highlights -->
+    <div class="features-grid" aria-label="Features">
+      <div class="feature-chip"><span class="chip-icon" aria-hidden="true">💬</span>Live Chat</div>
+      <div class="feature-chip"><span class="chip-icon" aria-hidden="true">📷</span>Share Images</div>
+      <div class="feature-chip"><span class="chip-icon" aria-hidden="true">🎙️</span>Voice Notes</div>
+      <div class="feature-chip"><span class="chip-icon" aria-hidden="true">📍</span>Location</div>
+      <div class="feature-chip"><span class="chip-icon" aria-hidden="true">😄</span>Emoji Picker</div>
+      <div class="feature-chip"><span class="chip-icon" aria-hidden="true">🎮</span>Truth or Dare</div>
+      <div class="feature-chip"><span class="chip-icon" aria-hidden="true">🌙</span>Dark Mode</div>
+      <div class="feature-chip"><span class="chip-icon" aria-hidden="true">🔒</span>No Sign-up</div>
+    </div>
+  </main>
+
+  <!-- ── QR Modal ── -->
+  <div id="qr-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="qr-modal-title">
+    <div class="modal-box" style="max-width:480px;text-align:center;">
+      <button class="modal-close" id="qr-modal-close" aria-label="Close">&times;</button>
+      <div style="font-size:36px;margin-bottom:8px;" aria-hidden="true">🫧</div>
+      <h2 id="qr-modal-title" style="font-family:'Space Grotesk',sans-serif;font-size:22px;margin-bottom:6px;">Circle Created! 🎉</h2>
+      <p style="font-size:14px;color:var(--text-secondary);margin-bottom:16px;">Scan the QR code or share the circle code with friends</p>
+
+      <div class="qr-box" id="qr-code-container" style="margin:0 auto 16px;" aria-label="QR Code"></div>
+
+      <p style="font-size:12px;color:var(--text-secondary);margin-bottom:4px;">Room Code</p>
+      <div class="room-code-display" id="room-code-display" title="Click to copy" role="button" tabindex="0" aria-label="Room code, click to copy">--------</div>
+      <p class="copy-hint" id="copy-hint">Click code to copy</p>
+
+      <div style="display:flex;gap:12px;margin-top:20px;">
+        <button class="btn btn-secondary w-full" id="copy-link-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          Copy Link
+        </button>
+        <button class="btn btn-primary w-full" id="enter-room-btn">
+          Enter Room
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5l7 7-7 7"/><path d="M5 12h15"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div class="toast-container" id="toast-container" aria-live="polite" aria-atomic="false"></div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

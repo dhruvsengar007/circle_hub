@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CircleHub — Your Circle</title>
+  <meta name="description" content="CircleHub live circle — send messages, images, voice notes, location, and play Truth or Dare." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🫧</text></svg>" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <script src="https://unpkg.com/peerjs@1.5.1/dist/peerjs.min.js" defer></script>
+</head>
+<body class="room-page">
+
+  <!-- ── Name Entry Overlay ── -->
+  <div id="name-overlay" class="name-overlay" role="dialog" aria-modal="true" aria-labelledby="name-overlay-title">
+    <div class="name-overlay-box">
+      <div class="name-overlay-logo" aria-hidden="true">🫧</div>
+      <h1 class="name-overlay-title" id="name-overlay-title">Join Your Circle</h1>
+      <p class="name-overlay-sub">Pick your vibe and choose a display name</p>
+
+      <!-- Avatar / emoji picker -->
+      <div class="avatar-picker" id="avatar-picker" role="group" aria-label="Pick an avatar emoji">
+        <div class="avatar-option selected" data-emoji="🦊" role="radio" aria-checked="true" tabindex="0">🦊</div>
+        <div class="avatar-option" data-emoji="🐺" role="radio" aria-checked="false" tabindex="0">🐺</div>
+        <div class="avatar-option" data-emoji="🦋" role="radio" aria-checked="false" tabindex="0">🦋</div>
+        <div class="avatar-option" data-emoji="🐉" role="radio" aria-checked="false" tabindex="0">🐉</div>
+        <div class="avatar-option" data-emoji="🌙" role="radio" aria-checked="false" tabindex="0">🌙</div>
+        <div class="avatar-option" data-emoji="⚡" role="radio" aria-checked="false" tabindex="0">⚡</div>
+        <div class="avatar-option" data-emoji="🌊" role="radio" aria-checked="false" tabindex="0">🌊</div>
+        <div class="avatar-option" data-emoji="🔥" role="radio" aria-checked="false" tabindex="0">🔥</div>
+      </div>
+
+      <input
+        type="text"
+        id="name-input"
+        class="input-field"
+        placeholder="Your display name…"
+        maxlength="24"
+        autocomplete="nickname"
+        style="text-align:center;font-size:18px;font-weight:600;margin-bottom:16px;"
+        aria-label="Display name"
+      />
+
+      <div id="name-room-info" style="font-size:13px;color:var(--text-secondary);margin-bottom:20px;">
+        Circle: <strong id="name-room-id" style="color:var(--accent);font-family:'Space Grotesk',sans-serif;letter-spacing:2px;">----</strong>
+      </div>
+
+      <button class="btn btn-primary btn-lg w-full" id="enter-room-confirm" disabled aria-label="Enter room">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+        Enter Room
+      </button>
+    </div>
+  </div>
+
+  <!-- ── App Shell ── -->
+  <div id="app-shell" style="display:none;flex:1;width:100%;height:100vh;overflow:hidden;">
+
+    <!-- Sidebar (Members + Settings) -->
+    <aside id="sidebar" class="sidebar" aria-label="Sidebar">
+      <div class="sidebar-header">
+        <div class="room-info-block">
+          <div class="room-label">Circle</div>
+          <div class="room-id-text" id="sidebar-room-id">----</div>
+        </div>
+        <button class="icon-btn" id="qr-sidebar-btn" title="Show QR Code" aria-label="Show QR code">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="3" height="3"/><rect x="18" y="18" width="3" height="3"/><rect x="18" y="14" width="3" height="3"/><rect x="14" y="18" width="3" height="3"/></svg>
+        </button>
+      </div>
+
+      <div class="sidebar-tabs" role="tablist" aria-label="Sidebar tabs">
+        <button class="sidebar-tab active" role="tab" aria-selected="true" aria-controls="tab-members" data-tab="members" id="tab-members-btn">Members</button>
+        <button class="sidebar-tab" role="tab" aria-selected="false" aria-controls="tab-settings" data-tab="settings" id="tab-settings-btn">Settings</button>
+      </div>
+
+      <!-- Members Tab -->
+      <div class="tab-pane active" id="tab-members" role="tabpanel" aria-labelledby="tab-members-btn">
+        <div id="members-list" aria-label="Members list" aria-live="polite"></div>
+      </div>
+
+      <!-- Settings Tab -->
+      <div class="tab-pane" id="tab-settings" role="tabpanel" aria-labelledby="tab-settings-btn">
+        <!-- Theme -->
+        <div class="setting-item">
+          <div class="setting-label">Appearance</div>
+          <div class="toggle-row">
+            <span>Dark Mode</span>
+            <div class="toggle-switch active" id="theme-toggle-room" role="switch" aria-checked="true" tabindex="0" aria-label="Toggle dark mode"></div>
+          </div>
+        </div>
+
+        <!-- Font size -->
+        <div class="setting-item">
+          <div class="setting-label">Font Size</div>
+          <input type="range" class="range-slider" id="font-size-slider" min="12" max="20" value="15" step="1" aria-label="Font size" aria-valuemin="12" aria-valuemax="20" aria-valuenow="15" />
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:4px;">
+            <span>Small</span><span id="font-size-label">15px</span><span>Large</span>
+          </div>
+        </div>
+
+        <!-- Bubble colour -->
+        <div class="setting-item">
+          <div class="setting-label">Bubble Colour</div>
+          <div class="color-swatches" id="color-swatches" role="group" aria-label="Bubble colour options">
+            <div class="color-swatch active" style="background:linear-gradient(135deg,#a855f7,#ec4899);" data-c1="#a855f7" data-c2="#ec4899" role="radio" aria-checked="true" tabindex="0" title="Purple to Pink"></div>
+            <div class="color-swatch" style="background:linear-gradient(135deg,#06b6d4,#6366f1);" data-c1="#06b6d4" data-c2="#6366f1" role="radio" aria-checked="false" tabindex="0" title="Cyan to Indigo"></div>
+            <div class="color-swatch" style="background:linear-gradient(135deg,#f59e0b,#ef4444);" data-c1="#f59e0b" data-c2="#ef4444" role="radio" aria-checked="false" tabindex="0" title="Orange to Red"></div>
+            <div class="color-swatch" style="background:linear-gradient(135deg,#10b981,#06b6d4);" data-c1="#10b981" data-c2="#06b6d4" role="radio" aria-checked="false" tabindex="0" title="Green to Cyan"></div>
+            <div class="color-swatch" style="background:linear-gradient(135deg,#f43f5e,#f97316);" data-c1="#f43f5e" data-c2="#f97316" role="radio" aria-checked="false" tabindex="0" title="Rose to Orange"></div>
+            <div class="color-swatch" style="background:linear-gradient(135deg,#8b5cf6,#06b6d4);" data-c1="#8b5cf6" data-c2="#06b6d4" role="radio" aria-checked="false" tabindex="0" title="Violet to Cyan"></div>
+          </div>
+        </div>
+
+        <!-- Sound -->
+        <div class="setting-item">
+          <div class="setting-label">Notifications</div>
+          <div class="toggle-row">
+            <span>Sound Effects</span>
+            <div class="toggle-switch active" id="sound-toggle" role="switch" aria-checked="true" tabindex="0" aria-label="Toggle sound effects"></div>
+          </div>
+        </div>
+
+        <!-- Sidebar width -->
+        <div class="setting-item" style="margin-top:8px;">
+          <button class="btn btn-secondary w-full" id="collapse-sidebar-btn" style="font-size:13px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 19l-7-7 7-7"/><path d="M21 19l-7-7 7-7"/></svg>
+            Collapse Sidebar
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ── Main Chat ── -->
+    <main class="chat-main" aria-label="Chat area">
+
+      <!-- Chat Header -->
+      <header class="chat-header">
+        <button class="icon-btn" id="sidebar-toggle-btn" aria-label="Toggle sidebar" title="Toggle sidebar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+
+        <div class="chat-header-title">
+          <div class="chat-title" id="chat-room-name">
+            <span id="header-room-emoji" aria-hidden="true">🫧</span>
+            Circle&nbsp;<span id="header-room-id" style="font-family:'Space Grotesk',sans-serif;color:var(--accent);">----</span>
+          </div>
+          <div class="chat-subtitle" id="header-subtitle" aria-live="polite">Connecting…</div>
+        </div>
+
+        <div class="header-actions">
+          <button class="icon-btn" id="game-toggle-btn" title="Truth or Dare game" aria-label="Open Truth or Dare game" aria-expanded="false">
+            <span style="font-size:20px;" aria-hidden="true">🎮</span>
+          </button>
+          <button class="icon-btn" id="room-qr-btn" title="Share QR code" aria-label="Share QR code">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="18" y="18" width="3" height="3"/></svg>
+          </button>
+          <button class="icon-btn" id="theme-btn-room" title="Toggle theme" aria-label="Toggle dark/light theme">
+            <span id="theme-icon-room" style="font-size:18px;" aria-hidden="true">🌙</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Connection Banner -->
+      <div id="conn-banner" class="conn-banner connecting" role="status" aria-live="polite">
+        <div class="conn-dot" aria-hidden="true"></div>
+        <span id="conn-text">Connecting to room…</span>
+      </div>
+
+      <!-- Messages Area -->
+      <div class="messages-area" id="messages-area" role="log" aria-label="Chat messages" aria-live="polite">
+        <!-- Messages injected here by JS -->
+      </div>
+
+      <!-- Typing Indicator -->
+      <div id="typing-indicator" class="typing-indicator" aria-live="polite" aria-atomic="true" style="padding:0 20px 0 28px;">
+        <!-- injected by JS -->
+      </div>
+
+      <!-- Chat Input -->
+      <div class="chat-input-area" role="group" aria-label="Message input">
+        <div class="media-btns">
+          <button class="media-btn" id="emoji-toggle-btn" title="Emoji" aria-label="Open emoji picker" aria-expanded="false">
+            <span aria-hidden="true">😊</span>
+          </button>
+          <button class="media-btn" id="image-btn" title="Send image" aria-label="Send image">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          </button>
+          <input type="file" id="image-file-input" accept="image/*" hidden aria-hidden="true" />
+          <button class="media-btn" id="voice-btn" title="Voice note" aria-label="Record voice note">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          </button>
+          <button class="media-btn" id="location-btn" title="Share location" aria-label="Share location">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          </button>
+        </div>
+
+        <div class="message-input-wrapper">
+          <textarea
+            id="text-input"
+            placeholder="Type a message…"
+            rows="1"
+            maxlength="2000"
+            aria-label="Message text"
+            autocomplete="off"
+            spellcheck="true"
+          ></textarea>
+        </div>
+
+        <button class="send-btn" id="send-btn" aria-label="Send message">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+
+      <!-- Emoji Picker (absolute positioned over input) -->
+      <div id="emoji-picker" class="emoji-picker hidden" role="dialog" aria-label="Emoji picker" aria-modal="false">
+        <div class="emoji-picker-header">
+          <button class="emoji-cat-btn active" data-cat="smileys" title="Smileys" aria-label="Smileys">😀</button>
+          <button class="emoji-cat-btn" data-cat="people" title="People" aria-label="People">👋</button>
+          <button class="emoji-cat-btn" data-cat="animals" title="Animals" aria-label="Animals">🐶</button>
+          <button class="emoji-cat-btn" data-cat="food" title="Food" aria-label="Food">🍕</button>
+          <button class="emoji-cat-btn" data-cat="activities" title="Activities" aria-label="Activities">⚽</button>
+          <button class="emoji-cat-btn" data-cat="travel" title="Travel" aria-label="Travel">🌍</button>
+          <button class="emoji-cat-btn" data-cat="objects" title="Objects" aria-label="Objects">💡</button>
+          <button class="emoji-cat-btn" data-cat="symbols" title="Symbols" aria-label="Symbols">❤️</button>
+        </div>
+        <div class="emoji-search">
+          <input type="text" id="emoji-search-input" placeholder="Search emoji…" aria-label="Search emoji" />
+        </div>
+        <div class="emoji-grid" id="emoji-grid" role="listbox" aria-label="Emoji list"></div>
+      </div>
+
+      <!-- Voice Modal -->
+      <div id="voice-modal" class="voice-modal hidden" role="dialog" aria-modal="true" aria-label="Voice recorder">
+        <div style="font-size:13px;font-weight:600;color:var(--text-secondary);">Voice Note</div>
+        <div class="voice-timer" id="voice-timer" aria-live="polite">0:00</div>
+        <button class="voice-record-btn" id="voice-record-btn" aria-label="Start recording">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="10"/></svg>
+        </button>
+        <div class="voice-label" id="voice-label">Tap to start recording</div>
+        <div class="voice-controls">
+          <button class="btn btn-ghost btn-sm" id="voice-cancel-btn">Cancel</button>
+          <button class="btn btn-primary btn-sm" id="voice-send-btn" disabled>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            Send
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- ── Truth or Dare Game Panel ── -->
+    <aside id="game-panel" class="game-panel hidden" aria-label="Truth or Dare game">
+      <div class="game-header">
+        <div class="game-title">
+          <span aria-hidden="true">🎮</span>
+          Truth or Dare
+        </div>
+        <button class="icon-btn" id="game-close-btn" aria-label="Close game panel">&times;</button>
+      </div>
+
+      <div class="game-body" id="game-body">
+        <!-- Lobby -->
+        <div id="game-lobby">
+          <div class="game-status-card">
+            <span class="game-status-emoji" aria-hidden="true">🎲</span>
+            <div class="game-status-title">Ready to play?</div>
+            <div class="game-status-sub">All members in the room will join automatically</div>
+          </div>
+          <button class="btn btn-primary w-full" id="start-game-btn" aria-label="Start Truth or Dare game">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Start Game
+          </button>
+        </div>
+
+        <!-- Active Game -->
+        <div id="game-active" class="hidden">
+          <div id="players-list-game" class="players-list" aria-label="Players" aria-live="polite"></div>
+
+          <div id="turn-card" class="turn-card">
+            <div class="turn-label">Current Turn</div>
+            <div class="turn-player" id="turn-player-name">
+              <span class="player-emoji" id="turn-player-emoji" aria-hidden="true">🦊</span>
+              <span id="turn-player-text">…</span>
+            </div>
+            <div id="choice-section">
+              <div class="choice-btns">
+                <button class="choice-btn choice-btn-truth" id="pick-truth-btn" aria-label="Choose Truth">
+                  <span style="font-size:24px;" aria-hidden="true">💭</span>
+                  Truth
+                </button>
+                <button class="choice-btn choice-btn-dare" id="pick-dare-btn" aria-label="Choose Dare">
+                  <span style="font-size:24px;" aria-hidden="true">🔥</span>
+                  Dare
+                </button>
+              </div>
+              <p style="font-size:12px;color:var(--text-muted);text-align:center;" id="waiting-label">Waiting for <span id="waiting-player-name"></span>…</p>
+            </div>
+          </div>
+
+          <div id="question-card" class="question-card hidden">
+            <div class="question-type" id="question-type-label">TRUTH</div>
+            <div class="question-text" id="question-text">…</div>
+            <div class="question-actions">
+              <button class="btn btn-ghost btn-sm w-full" id="pass-btn">😅 Pass</button>
+              <button class="btn btn-primary btn-sm w-full" id="complete-btn">✅ Done!</button>
+            </div>
+          </div>
+
+          <button class="btn btn-danger w-full" id="end-game-btn" style="font-size:13px;">
+            End Game
+          </button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ── QR Room Modal ── -->
+  <div id="room-qr-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="room-qr-title">
+    <div class="modal-box" style="text-align:center;">
+      <button class="modal-close" id="room-qr-close" aria-label="Close">&times;</button>
+      <h2 id="room-qr-title" style="font-family:'Space Grotesk',sans-serif;font-size:20px;margin-bottom:6px;">Invite to Circle</h2>
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;">Scan to join this room instantly</p>
+      <div class="qr-box" id="room-qr-container" style="margin:0 auto 16px;" aria-label="QR Code"></div>
+      <div class="room-code-display" id="room-code-modal-display" style="cursor:pointer;" title="Click to copy" role="button" tabindex="0">----</div>
+      <p class="copy-hint">Click code to copy · <span id="modal-copy-feedback" style="color:var(--accent-green)"></span></p>
+      <button class="btn btn-secondary w-full" style="margin-top:16px;" id="copy-room-link-btn">
+        Copy Invite Link
+      </button>
+    </div>
+  </div>
+
+  <!-- Image Lightbox -->
+  <div id="lightbox" class="lightbox-overlay hidden" role="dialog" aria-modal="true" aria-label="Image preview">
+    <img id="lightbox-img" class="lightbox-img" src="" alt="Full size image" />
+  </div>
+
+  <!-- Toast -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <script src="js/room.js" defer></script>
+</body>
+</html>
